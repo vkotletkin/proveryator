@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %}Аналитика — Проверятор{% endblock %}
+{% block content %}
+<section class="panel">
+  <h2>Обзор</h2>
+  <div class="stats-grid" id="statsGrid">
+    <div class="empty">Загрузка…</div>
+  </div>
+</section>
+
+<section class="panel">
+  <h2>Звёзды по словам</h2>
+  <div class="bars-list" id="starBars"></div>
+</section>
+
+<section class="panel">
+  <h2>Активность (14 дней)</h2>
+  <div class="day-chart" id="dayChart">
+    <div class="empty" style="width:100%">Пока нет попыток</div>
+  </div>
+</section>
+
+<section class="panel">
+  <h2>Самые трудные слова</h2>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Слово</th>
+          <th>Ошибки</th>
+          <th>Верно</th>
+          <th>★</th>
+        </tr>
+      </thead>
+      <tbody id="hardBody">
+        <tr><td colspan="4" class="empty">Загрузка…</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="panel">
+  <h2>Последние ответы</h2>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Когда</th>
+          <th>Слово</th>
+          <th>Результат</th>
+        </tr>
+      </thead>
+      <tbody id="recentBody">
+        <tr><td colspan="3" class="empty">Загрузка…</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}
+{% block scripts %}
+<script src="/static/js/analytics.js"></script>
+{% endblock %}

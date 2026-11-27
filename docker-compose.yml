@@ -1,0 +1,19 @@
+services:
+  web:
+    build: .
+    image: proveryator:local
+    container_name: proveryator
+    ports:
+      - "${PROVERYATOR_PORT:-8000}:8000"
+    environment:
+      PROVERYATOR_HOST: "0.0.0.0"
+      PROVERYATOR_PORT: "8000"
+      PROVERYATOR_RELOAD: "0"
+      PROVERYATOR_DB: /app/data/proveryator.db
+      PROVERYATOR_WORDS: /app/words.txt
+    volumes:
+      # SQLite и прогресс сохраняются на хосте
+      - ./data:/app/data
+      # Можно править словарь без пересборки образа
+      - ./words.txt:/app/words.txt:ro
+    restart: unless-stopped

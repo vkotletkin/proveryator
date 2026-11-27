@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}Слова — Проверятор{% endblock %}
+{% block content %}
+<section class="panel">
+  <h2>Добавить слово</h2>
+  <p class="hint">Формат: ударная гласная в квадратных скобках — <code>бр[а]ла</code>, <code>звон[и]т</code></p>
+  <div id="flash" class="flash"></div>
+  <form class="form-row" id="addForm">
+    <input id="rawInput" name="raw" placeholder="например: т[о]рты" autocomplete="off" required />
+    <button class="btn btn-accent" type="submit">Добавить</button>
+  </form>
+</section>
+
+<section class="panel">
+  <h2>Словарь <span class="muted" id="countLabel"></span></h2>
+  <div class="toolbar">
+    <input id="search" type="search" placeholder="Поиск…" />
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Слово</th>
+          <th>Формат</th>
+          <th>★</th>
+          <th>Ошибки</th>
+          <th>Попытки</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody id="wordsBody">
+        <tr><td colspan="6" class="empty">Загрузка…</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}
+{% block scripts %}
+<script src="/static/js/words.js"></script>
+{% endblock %}

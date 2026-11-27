@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Тренажёр — Проверятор{% endblock %}
+{% block content %}
+<section class="trainer" id="trainer">
+  <div class="trainer-actions">
+    <button type="button" class="btn btn-ghost" id="resetBtn">Сбросить прогресс</button>
+  </div>
+  <div class="stars" id="stars" aria-label="Звёзды слова"></div>
+  <div class="letters" id="letters"></div>
+  <div class="status" id="status">Загрузка…</div>
+  <div class="progress-wrap">
+    <div class="bar" aria-hidden="true"><span id="barFill"></span></div>
+    <div class="progress-label" id="progressLabel">Выучено 0 из 0</div>
+  </div>
+</section>
+
+<section class="done-box" id="done">
+  <h2>Все слова выучены!</h2>
+  <p>Можно сбросить прогресс или добавить новые слова во вкладке «Слова».</p>
+  <button type="button" class="btn btn-accent" id="doneReset">Начать заново</button>
+</section>
+{% endblock %}
+{% block scripts %}
+<script src="/static/js/trainer.js"></script>
+{% endblock %}
