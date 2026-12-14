@@ -9,7 +9,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Iterator
 
-from .parsing import ParseError, parse_raw
+from .parsing import ParseError, ParsedWord, parse_raw
 
 ROOT = Path(__file__).resolve().parent.parent
 WORDS_TXT = Path(os.environ.get("PROVERYATOR_WORDS", str(ROOT / "words.txt")))
@@ -88,14 +88,10 @@ def init_db(conn: sqlite3.Connection) -> None:
     conn.executescript(SCHEMA)
 
 
-def seed_from_txt(conn: sqlite3.Connection, path: Path | None = None) -> int:
-    source = path or WORDS_TXT
-    if not source.exists():
-        return 0
-
-    added = 0
-    now = utcnow()
-    for line in source.read_text(encoding="utf-8").splitlines():
+def _read_words_txt(path: Path) -> dict[str, ParsedWord]:
+    """text → ParsedWord; при дубликатах в файле побеждает последняя строка."""
+    desired: dict[str, ParsedWord] = {}
+    for line in path.read_text(encoding="utf-8").splitlines():
         line = line.strip()
         if not line or line.startswith("#"):
             continue
@@ -103,19 +99,67 @@ def seed_from_txt(conn: sqlite3.Connection, path: Path | None = None) -> int:
             parsed = parse_raw(line)
         except ParseError:
             continue
+        desired[parsed.text] = parsed
+    return desired
 
-        cur = conn.execute(
-            "INSERT OR IGNORE INTO words (text, stress_index, raw, created_at) VALUES (?, ?, ?, ?)",
-            (parsed.text, parsed.stress_index, parsed.raw, now),
-        )
-        if cur.rowcount:
-            word_id = cur.lastrowid
+
+def sync_from_txt(conn: sqlite3.Connection, path: Path | None = None) -> dict[str, int]:
+    """Привести таблицу words к содержимому .txt (источник истины).
+
+    - новые строки → INSERT (+ progress)
+    - то же слово, другой удар/raw → UPDATE (progress сохраняется)
+    - слова, которых нет в файле → DELETE (progress/attempts каскадом)
+    """
+    source = path or WORDS_TXT
+    if not source.exists():
+        return {"added": 0, "updated": 0, "removed": 0}
+
+    desired = _read_words_txt(source)
+    existing = {
+        row["text"]: dict(row)
+        for row in conn.execute(
+            "SELECT id, text, stress_index, raw FROM words"
+        ).fetchall()
+    }
+
+    now = utcnow()
+    added = updated = 0
+
+    for text, parsed in desired.items():
+        row = existing.get(text)
+        if row is None:
+            cur = conn.execute(
+                "INSERT INTO words (text, stress_index, raw, created_at) VALUES (?, ?, ?, ?)",
+                (parsed.text, parsed.stress_index, parsed.raw, now),
+            )
             conn.execute(
-                "INSERT OR IGNORE INTO progress (word_id) VALUES (?)",
-                (word_id,),
+                "INSERT INTO progress (word_id) VALUES (?)",
+                (cur.lastrowid,),
             )
             added += 1
-    return added
+        elif row["stress_index"] != parsed.stress_index or row["raw"] != parsed.raw:
+            conn.execute(
+                "UPDATE words SET stress_index = ?, raw = ? WHERE id = ?",
+                (parsed.stress_index, parsed.raw, row["id"]),
+            )
+            updated += 1
+
+    stale_ids = [row["id"] for text, row in existing.items() if text not in desired]
+    removed = 0
+    if stale_ids:
+        placeholders = ",".join("?" * len(stale_ids))
+        cur = conn.execute(
+            f"DELETE FROM words WHERE id IN ({placeholders})",
+            stale_ids,
+        )
+        removed = cur.rowcount
+
+    return {"added": added, "updated": updated, "removed": removed}
+
+
+def seed_from_txt(conn: sqlite3.Connection, path: Path | None = None) -> int:
+    """Совместимость: возвращает число добавленных слов после sync."""
+    return sync_from_txt(conn, path)["added"]
 
 
 def ensure_progress_rows(conn: sqlite3.Connection) -> None:

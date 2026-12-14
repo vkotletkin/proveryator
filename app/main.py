@@ -13,7 +13,7 @@ from fastapi.templating import Jinja2Templates
 from pydantic import BaseModel, Field
 
 from . import services
-from .db import db_path, get_conn, init_db, seed_from_txt
+from .db import db_path, get_conn, init_db, sync_from_txt
 from .parsing import ParseError
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -24,10 +24,8 @@ TEMPLATES = Jinja2Templates(directory=str(ROOT / "templates"))
 async def lifespan(_: FastAPI):
     with get_conn() as conn:
         init_db(conn)
-        count = conn.execute("SELECT COUNT(*) AS c FROM words").fetchone()["c"]
-        # Seed только в пустую БД — удаления через UI не «воскресают» после рестарта
-        if count == 0:
-            seed_from_txt(conn)
+        # words.txt — источник истины: add/update/remove при каждом старте
+        sync_from_txt(conn)
     yield
 
 

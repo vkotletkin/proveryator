@@ -35,7 +35,7 @@
 повтор[ё]нный
 ```
 
-`words.txt` заливается в SQLite **только если таблица слов пустая** (первый запуск / после удаления БД). Удаления через UI после рестарта не возвращаются. Дальше правки — через `/words` или SQL.
+`words.txt` — источник истины для словаря: при каждом старте приложения БД синхронизируется с файлом (новые слова добавляются, изменённые обновляются, удалённые из файла — из БД). Прогресс по оставшимся словам сохраняется. Правки через `/words` живут до рестарта, если их нет в `words.txt`.
 
 Пример добавления через API:
 
@@ -92,7 +92,7 @@ python run.py
 | `PROVERYATOR_PORT` | `8000` | порт |
 | `PROVERYATOR_RELOAD` | `1` | hot-reload (`0` в проде/Docker) |
 | `PROVERYATOR_DB` | `data/proveryator.db` | путь к SQLite |
-| `PROVERYATOR_WORDS` | `words.txt` | seed-словарь |
+| `PROVERYATOR_WORDS` | `words.txt` | словарь (sync при старте) |
 
 ## Docker Compose
 
@@ -107,7 +107,7 @@ docker compose up --build -d
 Что монтируется:
 
 - `./data` → SQLite и прогресс на хосте
-- `./words.txt` → seed (read-only)
+- `./words.txt` → словарь (read-only, sync при старте)
 
 Остановка:
 
@@ -150,12 +150,12 @@ rm -f data/proveryator.db
 ```text
 app/                 # Python-пакет
   main.py            # роуты UI + API
-  db.py              # SQLite schema / seed
+  db.py              # SQLite schema / sync from words.txt
   services.py        # тренажёр, словарь, аналитика
   parsing.py         # парсер бр[а]ла
 templates/           # Jinja2
 static/              # CSS/JS
-words.txt            # стартовый словарь
+words.txt            # словарь (источник истины)
 data/                # SQLite (в git не коммитится)
 Dockerfile
 docker-compose.yml
